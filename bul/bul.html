@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Fruit Bowl Drag Demo</title>
+  <style>
+    body {
+      margin: 0;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .stage {
+      position: relative;
+      width: 90%;
+      height: 700px;
+      background: #fff;
+      overflow: hidden;
+    }
+
+    /* Bowl: fixed, not draggable */
+    .bowl {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 60%;
+      pointer-events: none;
+      z-index: 2;
+      user-select: none;
+    }
+
+    .fruit {
+      position: absolute;
+      width: 80px;
+      z-index: 1;
+      cursor: grab;
+      user-select: none;
+      touch-action: none; /* prevent scroll while dragging on mobile */
+    }
+
+    .fruit.dragging {
+      cursor: grabbing;
+    }
+  </style>
+</head>
+<body>
+  <div class="stage" id="stage">
+    <!-- Fixed bowl -->
+    <img
+      src="bowl.jpg"
+      alt="Bowl"
+      class="bowl"
+    />
+
+    <!-- Fruits -->
+    <img
+      src="fruits.png"
+      alt="Apple"
+      class="fruit"
+      style="top: 110px; left: 280px; width: 240px;"
+    />
+    <img
+      src="of.png"
+      alt="Orange"
+      class="fruit"
+      style="top: 100px; left: 460px; width: 160px;"
+    />
+    <img
+      src="forest.png"
+      alt="Banana"
+      class="fruit"
+      style="top: 170px; left: 670px; width: 370px;"
+    />
+  <img
+      src="the.png"
+      alt="Banana"
+      class="fruit"
+      style="top: 160px; left: 500px; width: 210px;"
+    />
+  </div>
+
+  <script>
+    const stage = document.getElementById("stage");
+    const fruits = document.querySelectorAll(".fruit");
+
+    function makeDraggable(el) {
+      let isDragging = false;
+      let startX = 0;
+      let startY = 0;
+      let startLeft = 0;
+      let startTop = 0;
+
+      function getPoint(event) {
+        if (event.touches && event.touches.length > 0) {
+          return event.touches[0];
+        }
+        return event;
+      }
+
+      function onDown(event) {
+        event.preventDefault();
+
+        const point = getPoint(event);
+        const stageRect = stage.getBoundingClientRect();
+        const rect = el.getBoundingClientRect();
+
+        isDragging = true;
+        el.classList.add("dragging");
+
+        // starting pointer position
+        startX = point.clientX;
+        startY = point.clientY;
+
+        // element position relative to stage
+        startLeft = rect.left - stageRect.left;
+        startTop = rect.top - stageRect.top;
+
+        document.addEventListener("mousemove", onMove);
+        document.addEventListener("mouseup", onUp);
+        document.addEventListener("touchmove", onMove, { passive: false });
+        document.addEventListener("touchend", onUp);
+      }
+
+      function onMove(event) {
+        if (!isDragging) return;
+        event.preventDefault();
+
+        const point = getPoint(event);
+        const dx = point.clientX - startX;
+        const dy = point.clientY - startY;
+
+        const stageRect = stage.getBoundingClientRect();
+
+        let newLeft = startLeft + dx;
+        let newTop = startTop + dy;
+
+        // constrain inside stage
+        const maxLeft = stage.clientWidth - el.offsetWidth;
+        const maxTop = stage.clientHeight - el.offsetHeight;
+
+        if (newLeft < 0) newLeft = 0;
+        if (newTop < 0) newTop = 0;
+        if (newLeft > maxLeft) newLeft = maxLeft;
+        if (newTop > maxTop) newTop = maxTop;
+
+        el.style.left = newLeft + "px";
+        el.style.top = newTop + "px";
+      }
+
+      function onUp() {
+        if (!isDragging) return;
+        isDragging = false;
+        el.classList.remove("dragging");
+
+        document.removeEventListener("mousemove", onMove);
+        document.removeEventListener("mouseup", onUp);
+        document.removeEventListener("touchmove", onMove);
+        document.removeEventListener("touchend", onUp);
+      }
+
+      el.addEventListener("mousedown", onDown);
+      el.addEventListener("touchstart", onDown, { passive: false });
+    }
+
+    fruits.forEach(makeDraggable);
+  </script>
+</body>
+</html>
